@@ -2,7 +2,13 @@ import { z } from "zod";
 import { prismadb } from "@/lib/prisma";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { minioPresignClient, presignPut, MINIO_BUCKET, MINIO_PUBLIC_URL } from "@/lib/minio";
+import {
+  assertStorageConfigured,
+  minioPresignClient,
+  presignPut,
+  MINIO_BUCKET,
+  MINIO_PUBLIC_URL,
+} from "@/lib/minio";
 import { uploadExtension } from "@/lib/upload-content-types";
 import { randomUUID } from "crypto";
 import { AuthorizationError, type AuthzUser } from "@/lib/authz";
@@ -195,6 +201,7 @@ export const crmDocumentTools = [
     description: "Get a presigned download URL for a document",
     schema: z.object({ id: z.string().uuid() }),
     async handler(args: { id: string }, _userId: string, user: AuthzUser) {
+      assertStorageConfigured();
       const doc = await prismadb.documents.findFirst({
         where: { id: args.id, ...documentReadScopeWhere(user) },
       });

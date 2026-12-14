@@ -14,6 +14,8 @@ Vereiste productievariabelen:
 - `BETTER_AUTH_URL` en `NEXT_PUBLIC_APP_URL`: de publieke applicatie-URL
 - `NEXT_PUBLIC_APP_NAME=De Jong Interieur`
 - `RESEND_API_KEY` en `EMAIL_FROM`: nodig om inlogcodes per e-mail te versturen
+- `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` en `MINIO_BUCKET`: nodig voor uploads, documenten en PDF-bestanden; zonder die koppeling blijft de CRM te bouwen en melden opslagacties duidelijk dat opslag ontbreekt
+- `INNGEST_ID`, `INNGEST_APP_NAME` en de Inngest-sleutels: nodig voor achtergrondtaken en geplande automatiseringen
 
 Maak voor lokaal gebruik een `.env` op basis van `.env.example`. `pnpm db:up`, `pnpm db:migrate` en `pnpm db:seed` bereiden de lokale database voor. De eerste aangemaakte gebruiker wordt beheerder.
 

@@ -1,10 +1,25 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-if (!process.env.MINIO_ENDPOINT) throw new Error("MINIO_ENDPOINT is not defined");
-if (!process.env.MINIO_ACCESS_KEY) throw new Error("MINIO_ACCESS_KEY is not defined");
-if (!process.env.MINIO_SECRET_KEY) throw new Error("MINIO_SECRET_KEY is not defined");
-if (!process.env.MINIO_BUCKET) throw new Error("MINIO_BUCKET is not defined");
+const STORAGE_ENV_KEYS = [
+  "MINIO_ENDPOINT",
+  "MINIO_ACCESS_KEY",
+  "MINIO_SECRET_KEY",
+  "MINIO_BUCKET",
+] as const;
+
+export function isStorageConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return STORAGE_ENV_KEYS.every((key) => Boolean(env[key]?.trim()));
+}
+
+export function assertStorageConfigured(env: NodeJS.ProcessEnv = process.env): void {
+  const missing = STORAGE_ENV_KEYS.filter((key) => !env[key]?.trim());
+  if (missing.length) {
+    throw new Error(
+      `Objectopslag is nog niet gekoppeld. Configureer ${missing.join(", ")} om bestanden te uploaden of te downloaden.`,
+    );
+  }
+}
 
 /**
  * URL browsers use to reach the bucket. In Docker MINIO_ENDPOINT is an
@@ -26,8 +41,8 @@ function createClient(endpoint: string) {
     endpoint,
     region: "us-east-1", // MinIO requires a region value; actual value doesn't matter
     credentials: {
-      accessKeyId: process.env.MINIO_ACCESS_KEY!,
-      secretAccessKey: process.env.MINIO_SECRET_KEY!,
+      accessKeyId: process.env.MINIO_ACCESS_KEY || "not-configured",
+      secretAccessKey: process.env.MINIO_SECRET_KEY || "not-configured",
     },
     forcePathStyle: true, // REQUIRED for MinIO — without this, SDK uses virtual-hosted-style which breaks
   });
@@ -38,7 +53,23 @@ export const MINIO_ENDPOINT = process.env.MINIO_ENDPOINT;
 export const MINIO_PUBLIC_URL = minioPublicEndpoint();
 
 /** For server-side reads and writes (internal endpoint). */
-export const minioClient = createClient(process.env.MINIO_ENDPOINT);
+const storageClient = createClient(
+  process.env.MINIO_ENDPOINT || "https://storage-not-configured.invalid",
+);
+
+// Let Next.js import routes during static analysis even if optional object
+// storage has not been connected. Actual storage operations fail clearly.
+export const minioClient = new Proxy(storageClient, {
+  get(target, property, receiver) {
+    if (property === "send") {
+      return (...args: Parameters<typeof target.send>) => {
+        assertStorageConfigured();
+        return target.send(...args);
+      };
+    }
+    return Reflect.get(target, property, receiver);
+  },
+});
 
 /**
  * For presigned URLs handed to browsers. A SigV4 signature covers the host,
@@ -46,10 +77,13 @@ export const minioClient = createClient(process.env.MINIO_ENDPOINT);
  * makes no network request, so the app never has to reach this endpoint.
  */
 export const minioPresignClient =
-  MINIO_PUBLIC_URL === process.env.MINIO_ENDPOINT ? minioClient : createClient(MINIO_PUBLIC_URL);
+  MINIO_PUBLIC_URL === process.env.MINIO_ENDPOINT
+    ? minioClient
+    : createClient(MINIO_PUBLIC_URL || "https://storage-not-configured.invalid");
 
 /** Short-lived GET link for a private object. Hand it out only after an access check. */
 export function presignGet(key: string, expiresIn = 300): Promise<string> {
+  assertStorageConfigured();
   return getSignedUrl(
     minioPresignClient,
     new GetObjectCommand({ Bucket: MINIO_BUCKET, Key: key }),
@@ -62,6 +96,7 @@ export function presignGet(key: string, expiresIn = 300): Promise<string> {
  * storage refuses an upload sent with any other type.
  */
 export function presignPut(key: string, contentType: string, expiresIn = 600): Promise<string> {
+  assertStorageConfigured();
   return getSignedUrl(
     minioPresignClient,
     new PutObjectCommand({ Bucket: MINIO_BUCKET, Key: key, ContentType: contentType }),
