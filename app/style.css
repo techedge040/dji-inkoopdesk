@@ -64,7 +64,7 @@ button { transition: background .16s ease, color .16s ease, border-color .16s ea
 .avatar { display: inline-grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-ink); font-weight: 690; font-size: 11px; }
 .account-name { flex: 1; min-width: 0; color: var(--ink); font-weight: 650; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 .account-name small { display: block; color: var(--light-text); font-size: 10px; font-weight: 480; margin-top: 2px; }
-.main-shell { margin-left: var(--sidebar); min-width: 0; }
+.main-shell { display: flex; flex-direction: column; min-height: 100dvh; margin-left: var(--sidebar); min-width: 0; }
 .topbar { height: 67px; background: white; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; padding: 0 32px; }
 .breadcrumbs, .top-actions { display: flex; align-items: center; gap: 10px; }
 .breadcrumbs { font-size: 13px; color: var(--light-text); }
@@ -81,7 +81,9 @@ kbd { font-family: inherit; font-size: 10px; color: var(--light-text); margin-le
 .dropdown button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 9px; border: 0; border-radius: 6px; text-align: left; background: transparent; font-size: 13px; color: var(--slate); }
 .dropdown button:hover { background: var(--gold-soft); color: var(--slate-dark); }
 .mobile-menu, .side-overlay { display: none; }
-.content { max-width: 1550px; margin: 0 auto; padding: 28px 32px 32px; }
+.content { flex: 1; width: 100%; max-width: 1550px; margin: 0 auto; padding: 28px 32px 32px; }
+.app-footer { padding: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; text-align: center; }
+.app-footer strong { color: var(--gold-ink); font-weight: 650; }
 .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin: 0 0 23px; }
 .page-heading p { color: var(--muted); line-height: 1.5; margin-top: 6px; }
 .date-pill { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); padding: 8px 10px; border-radius: 7px; white-space: nowrap; color: var(--muted); background: white; font-size: 12px; }

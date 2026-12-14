@@ -3,7 +3,7 @@ import "@fontsource-variable/inter";
 import "./style.css";
 
 export const metadata: Metadata = {
-  title: "Inkoopdesk — Relaties & inkoop",
+  title: "Inkoopdesk by TechEdge040",
   description: "Beheer je relaties, producten en inkoopdocumenten op één plek.",
 };
 

@@ -32,7 +32,10 @@ async function api<T>(action: string, value?: unknown): Promise<T> {
 }
 
 function Brand() {
-  return <div className="brand"><Image className="brand-mark" src="/icon.svg" alt="" width={38} height={38} unoptimized /><span>inkoop<span className="brand-secondary">desk</span><small>Relaties &amp; inkoop</small></span></div>;
+  return <div className="brand">
+    <Image className="brand-mark" src="/icon.svg" alt="" width={38} height={38} unoptimized />
+    <span>Inkoop<span className="brand-secondary">desk</span>{" "}<small>by TechEdge040</small></span>
+  </div>;
 }
 
 function Badge({ sentAt }: { sentAt?: string }) {
@@ -163,6 +166,7 @@ export default function Desk() {
         {view !== "overview" && view !== "settings" && <Directory key={view} group={view} data={data} create={create} open={open} edit={(group, id) => setDialog({ kind: "record", group, id })} />}
         {view === "settings" && <SettingsPage user={user} settings={data.settings} refresh={refresh} notify={setMessage} />}
       </main>
+      <footer className="app-footer">Inkoopdesk by <strong>TechEdge040</strong></footer>
     </div>
     {dialog && <Modal onClose={() => setDialog(null)} wide={dialog.kind === "document" || (dialog.kind === "record" && isDoc(dialog.group))}>
       {dialog.kind === "search" && <GlobalSearch data={data} choose={(group, id) => { go(group); if (isDoc(group)) open(id); else setDialog({ kind: "record", group, id }); }} />}
