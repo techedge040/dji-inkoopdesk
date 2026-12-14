@@ -9,7 +9,14 @@ declare global {
 // Prisma Client configuration with connection pooling and lifecycle management
 const prismaClientSingleton = () => {
   const connectionString = `${process.env.DATABASE_URL}`;
-  const pool = new Pool({ connectionString });
+  // Keep the per-function pool small so concurrent Vercel instances do not
+  // multiply PostgreSQL connections against Neon's pooled endpoint.
+  const pool = new Pool({
+    connectionString,
+    max: 1,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+  });
   const adapter = new PrismaPg(pool);
 
   const client = new PrismaClient({
