@@ -11,13 +11,14 @@ const text = (max: number) => z.string().trim().max(max);
 const password = z.string().min(12).max(128);
 const idSchema = text(100).min(1);
 const recordGroup = z.enum(["customers", "suppliers", "products", "purchases", "settings"]);
-const party = z.object({ name: text(120).min(1), email: z.union([email, z.literal("")]), phone: text(50), address: text(350) });
+const contact = z.object({ id: idSchema.optional(), firstName: text(80).min(1), lastName: text(80).min(1), email: z.union([email, z.literal("")]), phone: text(50) });
+const party = z.object({ name: text(120).min(1), email: z.union([email, z.literal("")]).optional().default(""), phone: text(50).optional().default(""), address: text(350).optional().default(""), contacts: z.array(contact).max(100).optional().default([]) });
 const product = z.object({ name: text(100).min(1), sku: text(80), price: z.number().min(0).max(1_000_000), tax: z.number().min(0).max(100) });
 const doc = z.object({
   kind: z.enum(["order", "invoice"]), supplierId: idSchema, date: z.iso.date(), note: text(2000),
   lines: z.array(z.object({ productId: idSchema, qty: z.number().min(.001).max(100_000), price: z.number().min(0).max(1_000_000), tax: z.number().min(0).max(100) })).min(1).max(100),
 });
-const settings = z.object({ name: text(120).min(1), email: z.union([email, z.literal("")]), address: text(350) });
+const settings = z.object({ name: text(120).min(1), email: z.union([email, z.literal("")]), address: text(350), logo: z.string().max(2_000_000).optional().default(""), socials: z.array(z.object({ label: text(40), url: z.string().url().max(300) })).max(10).optional().default([]), orderSubject: text(200).optional().default("Orderbevestiging {number}"), orderTemplate: text(5000).optional().default("Beste {contact},\n\nHierbij ontvang je orderbevestiging {number}.\n\nMet vriendelijke groet,\n{company}"), resetSubject: text(200).optional().default("Wachtwoordherstel Inkoopdesk"), resetTemplate: text(3000).optional().default("Hallo {name},\n\nStel binnen één uur je wachtwoord in via deze link:\n{link}\n\nGroet,\n{company}") });
 const json = (body: object, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (error: string, status = 400) => json({ error }, status);
 type Context = { params: Promise<{ action: string }> };
@@ -53,6 +54,10 @@ async function resetLink(user: User, invite: boolean) {
   });
 }
 
+async function audit(user: User, action: string, entity: string, entityId?: string, detail?: string) {
+  await sql("INSERT INTO crm_audit (id,user_id,user_name,action,entity,entity_id,detail) VALUES ($1,$2,$3,$4,$5,$6,$7)", [newId(), user.id, user.name, action, entity, entityId || null, detail || null]);
+}
+
 async function getRecord<T>(category: string, id: string) {
   const [row] = await sql<{ body: T }>("SELECT body FROM crm_records WHERE category=$1 AND id=$2", [category, id]);
   return row?.body;
@@ -65,6 +70,7 @@ export async function GET(req: NextRequest, context: Context) {
     if (action === "session") return json({ user, demo: demoMode && !user });
     if (!user) return fail("Log in om verder te gaan.", 401);
     if (action === "data") return json({ data: await readData(), demo: demoMode });
+    if (action === "audit" && user.role === "admin") return json({ events: await sql("SELECT id,user_name,action,entity,entity_id,detail,created_at FROM crm_audit ORDER BY created_at DESC LIMIT 200") });
     if (action === "users" && user.role === "admin") return json({ users: await sql<User>("SELECT " + publicUser + " FROM crm_users ORDER BY name") });
     if (action === "pdf") {
       const purchase = await getRecord<Purchase>("purchases", idSchema.parse(req.nextUrl.searchParams.get("id")));
@@ -102,6 +108,8 @@ export async function POST(req: NextRequest, context: Context) {
       return startSession(user);
     }
     if (action === "logout") {
+      const current = await userBySession(session);
+      if (current) await audit(current, "uitloggen", "account", current.id, current.email);
       if (session) await sql("DELETE FROM crm_sessions WHERE token=$1", [digest(session)]);
       const result = json({ ok: true });
       result.cookies.delete(cookie);
@@ -140,6 +148,20 @@ export async function POST(req: NextRequest, context: Context) {
     const user = await userBySession(session);
     if (!user) return fail("Log in om verder te gaan.", 401);
 
+    if (action === "profile") {
+      const input = z.object({ name: text(120).min(1), email }).parse(body);
+      const [updated] = await sql<User>("UPDATE crm_users SET name=$1,email=$2 WHERE id=$3 RETURNING " + publicUser, [input.name, input.email, user.id]);
+      await audit(user, "profiel gewijzigd", "account", user.id);
+      return json({ user: updated });
+    }
+    if (action === "password") {
+      const input = z.object({ current: z.string().min(1).max(128), next: password }).parse(body);
+      const [account] = await sql<{ password: string | null }>("SELECT password FROM crm_users WHERE id=$1", [user.id]);
+      if (!verifyPassword(input.current, account?.password)) return fail("Het huidige wachtwoord is onjuist.", 401);
+      await sql("UPDATE crm_users SET password=$1 WHERE id=$2", [hashPassword(input.next), user.id]);
+      await audit(user, "wachtwoord gewijzigd", "account", user.id);
+      return json({ ok: true });
+    }
     if (action === "invite" && user.role === "admin") {
       const input = z.object({ name: text(120).min(1), email }).parse(body);
       const [account] = await sql<User>(`INSERT INTO crm_users VALUES ($1,$2,$3,NULL,'member')
@@ -184,13 +206,16 @@ export async function POST(req: NextRequest, context: Context) {
         ON CONFLICT (category,id) DO UPDATE SET body=excluded.body
         WHERE crm_records.category<>'purchases' OR NOT (crm_records.body ?| array['sentAt','sending'])
         RETURNING id`, [group, recordId, JSON.stringify({ ...record, id: recordId })]);
+      if (saved.length) await audit(user, id ? "gewijzigd" : "aangemaakt", group, recordId);
       return saved.length ? json({ id: recordId }) : fail("Dit document wordt verstuurd of is al verstuurd.", 409);
     }
 
     if (action === "delete") {
       const { group, id } = z.object({ group: recordGroup.exclude(["settings"]), id: idSchema }).parse(body);
-      const deleted = await sql<{ id: string }>("DELETE FROM crm_records WHERE category=$1 AND id=$2 AND (category<>'purchases' OR NOT (body ?| array['sentAt','sending'])) RETURNING id", [group, id]);
-      return deleted.length ? json({ ok: true }) : fail("Dit item kan niet worden verwijderd.", 409);
+      const [archived] = await sql("UPDATE crm_records SET body=jsonb_set(body,'{archivedAt}',to_jsonb(now()::text)) WHERE category=$1 AND id=$2 AND NOT (body ? 'archivedAt') RETURNING id", [group, id]);
+      if (!archived) return fail("Item niet gevonden of al gearchiveerd.", 404);
+      await audit(user, "gearchiveerd", group, id);
+      return json({ ok: true });
     }
 
     if (action === "send") {

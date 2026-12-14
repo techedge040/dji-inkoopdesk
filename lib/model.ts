@@ -1,12 +1,13 @@
-export type Party = { id: string; name: string; email: string; phone: string; address: string };
-export type Product = { id: string; name: string; sku: string; price: number; tax: number };
+export type Contact = { id: string; firstName: string; lastName: string; email: string; phone: string };
+export type Party = { id: string; name: string; email: string; phone: string; address: string; contacts?: Contact[]; archivedAt?: string };
+export type Product = { id: string; name: string; sku: string; price: number; tax: number; archivedAt?: string };
 export type Line = { productId: string; name: string; price: number; tax: number; qty: number };
 export type DocumentKind = "order" | "invoice";
 export type Purchase = {
   id: string; number: string; kind: DocumentKind; supplierId: string;
   supplier: Party; date: string; note: string; lines: Line[]; sentAt?: string;
 };
-export type Settings = { name: string; email: string; address: string };
+export type Settings = { name: string; email: string; address: string; logo?: string; socials?: { label: string; url: string }[]; orderSubject?: string; orderTemplate?: string; resetSubject?: string; resetTemplate?: string };
 export type User = { id: string; name: string; email: string; role: "admin" | "member" };
 export type Data = {
   customers: Party[]; suppliers: Party[]; products: Product[]; purchases: Purchase[]; settings: Settings;

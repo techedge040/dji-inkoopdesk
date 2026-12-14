@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS crm_resets (
   token text PRIMARY KEY, user_id text UNIQUE NOT NULL REFERENCES crm_users(id) ON DELETE CASCADE,
   expires timestamptz NOT NULL
 );
+CREATE TABLE IF NOT EXISTS crm_audit (
+  id text PRIMARY KEY, user_id text, user_name text, action text NOT NULL, entity text NOT NULL, entity_id text, detail text, created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS crm_limits (
   key text PRIMARY KEY, hits integer NOT NULL, expires timestamptz NOT NULL
 );
@@ -72,6 +75,7 @@ async function initialize(): Promise<Query> {
     await local.exec(schema);
     query = <T>(sql: string, params?: unknown[]) => local.query<T>(sql, params);
   }
+  await query("CREATE TABLE IF NOT EXISTS crm_audit (id text PRIMARY KEY,user_id text,user_name text,action text NOT NULL,entity text NOT NULL,entity_id text,detail text,created_at timestamptz NOT NULL DEFAULT now())");
   if (isDemo) {
     await query("INSERT INTO crm_users VALUES ('demo','Sophie de Vries','demo@inkoopdesk.example',$1,'admin') ON CONFLICT DO NOTHING", [hashPassword("demo-inkoopdesk-2026")]);
     const rows = Object.entries(demoData()).flatMap(([category, records]) =>
@@ -111,7 +115,7 @@ export async function userBySession(value?: string) {
 }
 export async function readData() {
   const data: Data = { customers: [], suppliers: [], products: [], purchases: [], settings: { name: "", email: "", address: "" } };
-  const rows = await sql<{ category: string; body: Record<string, unknown> }>("SELECT category,body FROM crm_records ORDER BY body->>'date' DESC NULLS LAST, id DESC");
+  const rows = await sql<{ category: string; body: Record<string, unknown> }>("SELECT category,body FROM crm_records WHERE NOT (body ? 'archivedAt') ORDER BY body->>'date' DESC NULLS LAST, id DESC");
   for (const { category, body } of rows) {
     if (category === "settings") data.settings = body as Settings;
     else if (category === "customers" || category === "suppliers" || category === "products" || category === "purchases") {

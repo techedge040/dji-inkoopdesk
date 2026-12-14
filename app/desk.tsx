@@ -354,7 +354,7 @@ function RecordForm({ group, record, close, done }: { group: Exclude<Group, Docu
     } catch (failure) { setError((failure as Error).message); } finally { setBusy(false); }
   }
   async function remove() {
-    if (!record || !confirm(record.name + " verwijderen?")) return;
+    if (!record || !confirm(record.name + " archiveren? Het item blijft bewaard in het logboek.")) return;
     setBusy(true); setError("");
     try { await api("delete", { group, id: record.id }); await done("Item verwijderd."); }
     catch (failure) { setError((failure as Error).message); } finally { setBusy(false); }
@@ -363,7 +363,7 @@ function RecordForm({ group, record, close, done }: { group: Exclude<Group, Docu
     <label>Naam<input name="name" defaultValue={record?.name} required maxLength={100} /></label>
     {group === "products" ? <><label>Artikelnummer<input name="sku" defaultValue={selectedProduct?.sku} maxLength={80} /></label><div className="form-grid"><label>Inkoopprijs excl. btw (€)<input name="price" type="number" step=".01" min={0} defaultValue={selectedProduct?.price} required /></label><label>Btw (%)<input name="tax" type="number" step=".01" min={0} max={100} defaultValue={selectedProduct?.tax ?? 21} required /></label></div></> : <><label>E-mailadres<input type="email" name="email" defaultValue={selectedParty?.email} /></label><label>Telefoon<input type="tel" name="phone" defaultValue={selectedParty?.phone} maxLength={50} /></label><label>Adres<textarea name="address" defaultValue={selectedParty?.address} maxLength={350} rows={2} /></label></>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="form-actions">{record && <button className="danger ghost" type="button" onClick={remove} disabled={busy}><Trash2 size={16} /> Verwijderen</button>}<span className="spacer" /><button className="secondary" type="button" onClick={close}>Annuleren</button><button className="primary" disabled={busy}>Opslaan</button></div>
+    <div className="form-actions">{record && <button className="danger ghost" type="button" onClick={remove} disabled={busy}><Trash2 size={16} /> Archiveren</button>}<span className="spacer" /><button className="secondary" type="button" onClick={close}>Annuleren</button><button className="primary" disabled={busy}>Opslaan</button></div>
   </form>;
 }
 
