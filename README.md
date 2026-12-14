@@ -29,3 +29,8 @@ Voor een eigen Node.js-host gebruik je dezelfde variabelen met `npm run build` e
 npm run check
 npm run build
 ```
+
+
+## EspoCRM
+
+Een eenvoudige open-source CRM-basis is voorbereid in [espocrm/README.md](espocrm/README.md). De officiële Docker-installatie gebruikt MariaDB en blijvende Docker-volumes. Draai EspoCRM op een Docker-server met HTTPS en back-ups. De Next.js/Vercel-app blijft een aparte applicatie.
