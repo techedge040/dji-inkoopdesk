@@ -42,11 +42,11 @@ export async function getSimilarContacts(
       { id: string; first_name: string | null; last_name: string; position: string | null; similarity: number }[]
     >`
       SELECT c.id, c.first_name, c.last_name, c.position,
-             1 - (e.embedding <=> ${sourceEmbedding}::vector) AS similarity
+             1 - (e.embedding <=> ${sourceEmbedding}::de_jong_interieur.vector) AS similarity
       FROM   "crm_Contacts" c
       JOIN   "crm_Embeddings_Contacts" e ON e.contact_id = c.id
       WHERE  c.id != ${recordId}::uuid AND c."deletedAt" IS NULL
-      ORDER  BY e.embedding <=> ${sourceEmbedding}::vector
+      ORDER  BY e.embedding <=> ${sourceEmbedding}::de_jong_interieur.vector
       LIMIT  ${overFetch}
     `;
 

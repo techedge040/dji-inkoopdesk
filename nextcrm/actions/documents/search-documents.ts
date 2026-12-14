@@ -65,12 +65,12 @@ export async function searchDocuments(
     const rawResults = await prismadb.$queryRaw<
       { id: string; similarity: number }[]
     >`
-      SELECT d.id, 1 - (e.embedding <=> ${vec}::vector) AS similarity
+      SELECT d.id, 1 - (e.embedding <=> ${vec}::de_jong_interieur.vector) AS similarity
       FROM "Documents" d
       LEFT JOIN "crm_Embeddings_Documents" e ON e.document_id = d.id
       WHERE e.embedding IS NOT NULL AND d."parent_document_id" IS NULL AND d."deletedAt" IS NULL
-        AND 1 - (e.embedding <=> ${vec}::vector) > 0.7
-      ORDER BY e.embedding <=> ${vec}::vector
+        AND 1 - (e.embedding <=> ${vec}::de_jong_interieur.vector) > 0.7
+      ORDER BY e.embedding <=> ${vec}::de_jong_interieur.vector
       LIMIT 5`;
 
     const allowedIds = new Set(

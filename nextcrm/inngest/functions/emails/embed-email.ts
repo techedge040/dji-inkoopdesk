@@ -39,7 +39,7 @@ export const embedEmail = inngest.createFunction(
 
     await prismadb.$executeRaw`
       INSERT INTO "EmailEmbedding" ("id", "emailId", "embedding", "contentHash", "embeddedAt")
-      VALUES (gen_random_uuid(), ${emailId}::uuid, ${vector}::vector, ${newHash}, NOW())
+      VALUES (gen_random_uuid(), ${emailId}::uuid, ${vector}::de_jong_interieur.vector, ${newHash}, NOW())
       ON CONFLICT ("emailId")
       DO UPDATE SET
         "embedding" = EXCLUDED."embedding",

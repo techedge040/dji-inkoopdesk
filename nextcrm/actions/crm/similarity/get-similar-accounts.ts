@@ -54,11 +54,11 @@ export async function getSimilarAccounts(
       { id: string; name: string; email: string | null; similarity: number }[]
     >`
       SELECT a.id, a.name, a.email,
-             1 - (e.embedding <=> ${sourceEmbedding}::vector) AS similarity
+             1 - (e.embedding <=> ${sourceEmbedding}::de_jong_interieur.vector) AS similarity
       FROM   "crm_Accounts" a
       JOIN   "crm_Embeddings_Accounts" e ON e.account_id = a.id
       WHERE  a.id != ${recordId}::uuid AND a."deletedAt" IS NULL
-      ORDER  BY e.embedding <=> ${sourceEmbedding}::vector
+      ORDER  BY e.embedding <=> ${sourceEmbedding}::de_jong_interieur.vector
       LIMIT  ${overFetch}
     `;
 

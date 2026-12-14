@@ -38,7 +38,7 @@ export const embedLead = inngest.createFunction(
 
     await prismadb.$executeRaw`
       INSERT INTO "crm_Embeddings_Leads" ("id", "lead_id", "embedding", "content_hash", "embedded_at")
-      VALUES (gen_random_uuid(), ${record_id}::uuid, ${vector}::vector, ${newHash}, NOW())
+      VALUES (gen_random_uuid(), ${record_id}::uuid, ${vector}::de_jong_interieur.vector, ${newHash}, NOW())
       ON CONFLICT ("lead_id")
       DO UPDATE SET "embedding" = EXCLUDED."embedding",
                     "content_hash" = EXCLUDED."content_hash",

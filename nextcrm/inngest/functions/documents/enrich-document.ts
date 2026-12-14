@@ -147,7 +147,7 @@ export const enrichDocument = inngest.createFunction(
 
         await prismadb.$executeRaw`
           INSERT INTO "crm_Embeddings_Documents" ("id", "document_id", "embedding", "content_hash", "embedded_at")
-          VALUES (gen_random_uuid(), ${documentId}::uuid, ${vector}::vector, ${hash}, NOW())
+          VALUES (gen_random_uuid(), ${documentId}::uuid, ${vector}::de_jong_interieur.vector, ${hash}, NOW())
           ON CONFLICT ("document_id")
           DO UPDATE SET "embedding" = EXCLUDED."embedding",
                         "content_hash" = EXCLUDED."content_hash",
@@ -168,7 +168,7 @@ export const enrichDocument = inngest.createFunction(
 
           await prismadb.$executeRaw`
             INSERT INTO "crm_Document_Chunks" ("id", "document_id", "chunk_index", "chunk_text", "embedding", "embedded_at")
-            VALUES (gen_random_uuid(), ${documentId}::uuid, ${i}, ${chunks[i]}, ${vector}::vector, NOW())
+            VALUES (gen_random_uuid(), ${documentId}::uuid, ${i}, ${chunks[i]}, ${vector}::de_jong_interieur.vector, NOW())
           `;
         }
       }

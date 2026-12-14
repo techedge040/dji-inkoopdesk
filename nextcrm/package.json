@@ -8,7 +8,7 @@
   },
   "packageManager": "pnpm@11.20.0",
   "scripts": {
-    "vercel-build": "tsx scripts/prepare-database-schema.ts && prisma generate && prisma migrate deploy && node scripts/seed-database-if-empty.mjs && next build",
+    "vercel-build": "tsx scripts/prepare-database-schema.ts && prisma generate && node scripts/resolve-failed-vector-migration.mjs && prisma migrate deploy && node scripts/seed-database-if-empty.mjs && next build",
     "plugins:generate": "node scripts/plugins/generate-registry.mjs",
     "docs:reference": "tsx scripts/docs/generate-reference.ts",
     "i18n:check": "node scripts/i18n-check.mjs",

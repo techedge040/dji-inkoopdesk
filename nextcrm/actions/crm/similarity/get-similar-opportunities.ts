@@ -42,12 +42,12 @@ export async function getSimilarOpportunities(
       { id: string; name: string; stage_name: string | null; similarity: number }[]
     >`
       SELECT o.id, o.name, s.name AS stage_name,
-             1 - (e.embedding <=> ${sourceEmbedding}::vector) AS similarity
+             1 - (e.embedding <=> ${sourceEmbedding}::de_jong_interieur.vector) AS similarity
       FROM   "crm_Opportunities" o
       JOIN   "crm_Embeddings_Opportunities" e ON e.opportunity_id = o.id
       LEFT JOIN "crm_Opportunities_Sales_Stages" s ON s.id = o.sales_stage
       WHERE  o.id != ${recordId}::uuid AND o."deletedAt" IS NULL
-      ORDER  BY e.embedding <=> ${sourceEmbedding}::vector
+      ORDER  BY e.embedding <=> ${sourceEmbedding}::de_jong_interieur.vector
       LIMIT  ${overFetch}
     `;
 
