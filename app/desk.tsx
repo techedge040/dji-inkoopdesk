@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Box, CalendarDays, Check, ChevronDown,
-  ChevronRight, ChevronsUpDown, CirclePlus, Download, FileText, LayoutGrid, Layers3, LogOut,
+  ChevronRight, ChevronsUpDown, CirclePlus, Download, FileText, LayoutGrid, LogOut,
   Menu, Package, Plus, Printer, Search, Send, Settings2, ShoppingCart, Trash2, Truck, Users, X,
 } from "lucide-react";
 import { dateLabel, euros, groups, kindName, lineCents, today, totals, type Data, type DocumentKind, type Line, type Party, type Product, type Purchase, type Settings, type User } from "../lib/model";
@@ -31,7 +32,7 @@ async function api<T>(action: string, value?: unknown): Promise<T> {
 }
 
 function Brand() {
-  return <div className="brand"><span className="brand-mark"><Layers3 size={22} strokeWidth={2.2} /></span><span>inkoop<span className="brand-secondary">desk</span><small>Relaties &amp; inkoop</small></span></div>;
+  return <div className="brand"><Image className="brand-mark" src="/icon.svg" alt="" width={38} height={38} unoptimized /><span>inkoop<span className="brand-secondary">desk</span><small>Relaties &amp; inkoop</small></span></div>;
 }
 
 function Badge({ sentAt }: { sentAt?: string }) {
@@ -177,14 +178,14 @@ export default function Desk() {
 
 function Overview({ data, go, create, open }: { data: Data; go: (view: View) => void; create: (group: Group) => void; open: (id: string) => void }) {
   const metrics = [
-    { label: "Klanten", value: data.customers.length, icon: Users, tone: "purple", view: "customers" },
-    { label: "Leveranciers", value: data.suppliers.length, icon: Truck, tone: "blue", view: "suppliers" },
+    { label: "Klanten", value: data.customers.length, icon: Users, tone: "slate", view: "customers" },
+    { label: "Leveranciers", value: data.suppliers.length, icon: Truck, tone: "gold", view: "suppliers" },
     { label: "Producten", value: data.products.length, icon: Package, tone: "green", view: "products" },
-    { label: "Inkooporders", value: data.purchases.filter(p => p.kind === "order").length, icon: ShoppingCart, tone: "amber", view: "order" },
+    { label: "Inkooporders", value: data.purchases.filter(p => p.kind === "order").length, icon: ShoppingCart, tone: "slate", view: "order" },
   ] as const;
   const quick = [
-    { label: "Nieuwe inkooporder", description: "Bestel bij een leverancier", icon: ShoppingCart, tone: "purple", group: "order" },
-    { label: "Nieuwe inkoopfactuur", description: "Registreer een factuur", icon: FileText, tone: "blue", group: "invoice" },
+    { label: "Nieuwe inkooporder", description: "Bestel bij een leverancier", icon: ShoppingCart, tone: "slate", group: "order" },
+    { label: "Nieuwe inkoopfactuur", description: "Registreer een factuur", icon: FileText, tone: "gold", group: "invoice" },
     { label: "Klant toevoegen", description: "Maak een nieuwe klant aan", icon: Users, tone: "green", group: "customers" },
   ] as const;
   return <>
@@ -240,7 +241,7 @@ function ActivityChart({ purchases }: { purchases: Purchase[] }) {
 function DocumentTable({ documents, open }: { documents: Purchase[]; open: (id: string) => void }) {
   if (!documents.length) return <div className="empty"><FileText size={26} /><strong>Geen documenten gevonden</strong><p>Nieuwe inkoopdocumenten verschijnen hier.</p></div>;
   return <div className="table-scroll"><table><thead><tr><th>Document <ArrowDown size={13} /></th><th>Leverancier</th><th>Datum</th><th>Status</th><th className="numeric">Bedrag incl. btw</th><th aria-label="Openen" /></tr></thead><tbody>
-    {documents.map(p => <tr key={p.id}><td><button className="table-document" onClick={() => open(p.id)}><span className={"tile-icon " + (p.kind === "order" ? "purple" : "blue")}>{p.kind === "order" ? <ShoppingCart size={16} /> : <FileText size={16} />}</span><span><strong>{p.number}</strong><small>{kindName[p.kind]}</small></span></button></td><td>{p.supplier.name}</td><td>{dateLabel(p.date)}</td><td><Badge sentAt={p.sentAt} /></td><td className="numeric amount">{euros(totals(p.lines).gross)}</td><td><button className="icon-btn" aria-label={p.number + " openen"} onClick={() => open(p.id)}><ChevronRight size={17} /></button></td></tr>)}
+    {documents.map(p => <tr key={p.id}><td><button className="table-document" onClick={() => open(p.id)}><span className={"tile-icon " + (p.kind === "order" ? "slate" : "gold")}>{p.kind === "order" ? <ShoppingCart size={16} /> : <FileText size={16} />}</span><span><strong>{p.number}</strong><small>{kindName[p.kind]}</small></span></button></td><td>{p.supplier.name}</td><td>{dateLabel(p.date)}</td><td><Badge sentAt={p.sentAt} /></td><td className="numeric amount">{euros(totals(p.lines).gross)}</td><td><button className="icon-btn" aria-label={p.number + " openen"} onClick={() => open(p.id)}><ChevronRight size={17} /></button></td></tr>)}
   </tbody></table></div>;
 }
 
@@ -260,7 +261,7 @@ function Directory({ group, data, create, open, edit }: { group: Group; data: Da
         {isDoc(group) && <select className="period" aria-label="Status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">Alle statussen</option><option value="concept">Concept</option><option value="sent">Verzonden</option></select>}
       </div>
       {isDoc(group) ? <DocumentTable documents={documents} open={open} /> : records.length ? <div className="table-scroll"><table><thead><tr><th>Naam</th>{group === "products" ? <><th>Artikelnummer</th><th>Inkoopprijs excl.</th><th>Btw</th></> : <><th>E-mailadres</th><th>Telefoon</th><th>Adres</th></>}<th aria-label="Bewerken" /></tr></thead><tbody>
-        {records.map(record => <tr key={record.id}><td><button className="table-document" onClick={() => edit(group, record.id)}><span className="tile-icon purple">{group === "products" ? <Package size={17} /> : group === "customers" ? <Users size={17} /> : <Truck size={17} />}</span><strong>{record.name}</strong></button></td>{"sku" in record ? <><td>{record.sku || "—"}</td><td>{euros(record.price)}</td><td>{record.tax}%</td></> : <><td>{record.email || "—"}</td><td>{record.phone || "—"}</td><td>{record.address || "—"}</td></>}<td><button className="icon-btn" onClick={() => edit(group, record.id)} aria-label={record.name + " bewerken"}><ChevronRight size={17} /></button></td></tr>)}
+        {records.map(record => <tr key={record.id}><td><button className="table-document" onClick={() => edit(group, record.id)}><span className="tile-icon slate">{group === "products" ? <Package size={17} /> : group === "customers" ? <Users size={17} /> : <Truck size={17} />}</span><strong>{record.name}</strong></button></td>{"sku" in record ? <><td>{record.sku || "—"}</td><td>{euros(record.price)}</td><td>{record.tax}%</td></> : <><td>{record.email || "—"}</td><td>{record.phone || "—"}</td><td>{record.address || "—"}</td></>}<td><button className="icon-btn" onClick={() => edit(group, record.id)} aria-label={record.name + " bewerken"}><ChevronRight size={17} /></button></td></tr>)}
       </tbody></table></div> : <div className="empty"><Package size={26} /><strong>Geen resultaten</strong><p>{query ? "Probeer een andere zoekterm." : "Voeg een item toe om te beginnen."}</p></div>}
       <div className="table-footer">{itemCount} {itemCount === 1 ? "resultaat" : "resultaten"}</div>
     </section>
