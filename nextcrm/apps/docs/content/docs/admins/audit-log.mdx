@@ -1,0 +1,30 @@
+---
+title: Audit log
+description: Review every change to CRM records and restore deleted ones.
+---
+
+NextCRM records changes to accounts, contacts, leads, opportunities, contracts, products, targets and target lists. Each entry stores the entity, the action, a before/after diff of changed fields, the user and the time. Users see the history of a single record on its **History** tab. Admins see everything under **Administration → Audit Log** (`/admin/audit-log`).
+
+Changes made by a plugin show the user as System and start with the change `plugin`, set to the plugin id.
+
+Inviting a user from the Users page (`/admin/users`) writes a Created entry for the new user, with the inviting admin as the user and the change `invitedBy`, set to that admin's id. It is written when the account is created, so it stays even if the invite email fails.
+
+## Filters
+
+- **Entity:** Account, Contact, Lead, Opportunity, Contract, Product, Target, Target list, or all.
+- **Action:** Created, Updated, Deleted, Restored, Relation added, Relation removed, or all.
+- **Date range:** from and to.
+
+The table is paginated. With "All entities" selected you also see entries written by other parts of the system, for example plugin installs and setting changes.
+
+## Deleted records and restore
+
+CRM records are soft-deleted: deleting sets a `deletedAt` timestamp and hides the record from normal views, but the row stays in the database. Entries with the action Deleted have a restore button in the admin audit log while the record is still archived. Restoring brings the record back and writes a Restored entry. A restore of a record that is not archived, or no longer exists, is refused and writes nothing. Once the record is back, its Deleted entry shows "Restored" (with the time and the user from the Restored entry) in place of the button.
+
+Adding targets to a target list or removing them writes a Relation added or Relation removed entry on the list, with the target ids in the change `targets`. This is the same from the web app and from MCP.
+
+Product creates, edits and deletes are recorded the same way from the web app and from MCP. A product synced by a plugin cannot be restored here.
+
+## Retention
+
+Nothing in NextCRM deletes audit entries. The table (`crm_AuditLog`) grows with use and is included in a normal database backup.

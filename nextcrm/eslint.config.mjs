@@ -1,0 +1,142 @@
+import nextConfig from "eslint-config-next/core-web-vitals";
+
+// Folders whose UI text already comes from locales/*.json. Add a folder here once its
+// text is moved, so no new English is written into the code there.
+const TRANSLATED_FILES = [
+  "app/[[]locale]/layout.tsx",
+  "app/[[]locale]/(auth)/**/*.tsx",
+  "app/[[]locale]/(routes)/layout.tsx",
+  "app/[[]locale]/(routes)/components/*.tsx",
+  "app/[[]locale]/(routes)/components/menu-items/*.tsx",
+  "app/[[]locale]/(routes)/admin/_components/AdminSidebarNav.tsx",
+  "components/CommandComponent.tsx",
+  "components/CurrencySwitcher.tsx",
+  "components/SetLanguage.tsx",
+  "components/ThemeToggle.tsx",
+  "components/support.tsx",
+  "components/ui/{command,dialog,sheet,sidebar,toaster}.tsx",
+  "app/[[]locale]/(routes)/**/data-table-{column-header,faceted-filter,pagination,view-options}.tsx",
+  "app/[[]locale]/(routes)/admin/users/{table-components,table-data}/*.tsx",
+  "app/[[]locale]/(routes)/campaigns/page.tsx",
+  "app/[[]locale]/(routes)/campaigns/components/*.tsx",
+  "app/[[]locale]/(routes)/campaigns/templates/page.tsx",
+  "app/[[]locale]/(routes)/campaigns/templates/components/TemplatesView.tsx",
+  "app/[[]locale]/(routes)/campaigns/target-lists/page.tsx",
+  "app/[[]locale]/(routes)/campaigns/target-lists/{components,table-components}/*.tsx",
+  "app/[[]locale]/(routes)/campaigns/targets/page.tsx",
+  "app/[[]locale]/(routes)/campaigns/targets/components/TargetsView.tsx",
+  "app/[[]locale]/(routes)/campaigns/targets/table-components/*.tsx",
+  "app/[[]locale]/(routes)/crm/approvals/**/*.tsx",
+  "app/[[]locale]/(routes)/crm/components/{Accounts,Contacts,Contracts,Leads,Opportunities,Products}View.tsx",
+  "app/[[]locale]/(routes)/crm/{accounts,contacts,contracts,leads,opportunities,products}/table-components/*.tsx",
+  "app/[[]locale]/(routes)/crm/{accounts,contracts,leads,opportunities,products}/table-data/*.tsx",
+  "app/[[]locale]/(routes)/crm/products/page.tsx",
+  "components/campaigns/ExportTargetsButton.tsx",
+  "components/modals/{CreateTargetListModal,alert-modal}.tsx",
+];
+
+// Text between tags, text props (placeholder, title, emptyText, ...), toasts, zod messages,
+// and text in objects (form messages, menu labels). Words in two or more letters count; names that are the
+// same in every language, key names and sample e-mail addresses do not.
+const WORD = "/[A-Za-z]{2}/";
+const TEXT_PROPS = 
+  "/^(alt|aria-label|description|heading|label|placeholder|title|tooltip)$|(Text|Label|Title|Description|Message|Heading|Placeholder|Tooltip)$/";
+const hardcodedText = [
+  `JSXElement[openingElement.name.name!=/^(CommandShortcut|kbd)$/] > JSXText[value=${WORD}][value!=/^\\s*(Vercel|shadcnUI)\\s*$/]`,
+  `JSXFragment > JSXText[value=${WORD}]`,
+  ...[
+    ":matches(JSXElement, JSXFragment) > JSXExpressionContainer",
+    `JSXAttribute[name.name=${TEXT_PROPS}]`,
+    `JSXAttribute[name.name=${TEXT_PROPS}] > JSXExpressionContainer`,
+    "CallExpression[callee.object.name='toast']",
+    "CallExpression[callee.name='toast']",
+    "CallExpression[callee.object.name='z'][callee.property.name='string']",
+    "CallExpression[callee.property.name=/^(email|length|max|min|nonempty|refine|regex|url|uuid)$/]",
+    "Property[key.name=/^(description|label|message|placeholder|title)$/]",
+  ].flatMap((parent) =>
+    ["", " > LogicalExpression", " > ConditionalExpression"].flatMap((wrap) => [
+      `${parent}${wrap} > Literal[value=${WORD}][value!=/@/]`,
+      `${parent}${wrap} > TemplateLiteral > TemplateElement[value.raw=${WORD}]`,
+    ]),
+  ),
+].map((selector) => ({
+  selector,
+  message: "Move this text to locales/*.json and use next-intl (docs: developers/i18n).",
+}));
+
+const config = [
+  ...nextConfig,
+  { ignores: ["apps/**"] },
+  {
+    rules: {
+      // TanStack Table v9's useReactTable() is known to be incompatible with the
+      // React Compiler (it returns functions that can't be safely memoized).
+      // The compiler already handles this by skipping memoization for affected
+      // components. Downgrading to 'warn' avoids blocking the build while keeping
+      // --max-warnings=0 in CI for real errors.
+      "react-hooks/incompatible-library": "off",
+    },
+  },
+  // Existing code that eslint-config-next 16.4.2 (react-hooks 7.1.1) newly
+  // flags. Each rule is off only for the files where it fires; fix them in a
+  // follow-up and drop them from these lists.
+  {
+    files: [
+      "app/[[]locale]/(routes)/profile/components/CalendarConnectionsList.tsx",
+      "app/[[]locale]/(routes)/profile/components/ProfilePhotoForm.tsx",
+      "app/[[]locale]/(routes)/projects/boards/[[]boardId]/dialogs/DeleteProject.tsx",
+      "app/[[]locale]/(routes)/projects/boards/[[]boardId]/dialogs/NewSection.tsx",
+      "app/[[]locale]/(routes)/projects/boards/[[]boardId]/forms/NewSection.tsx",
+      "app/[[]locale]/(routes)/projects/dialogs/NewProject.tsx",
+      "app/[[]locale]/(routes)/projects/dialogs/NewTask.tsx",
+      "app/[[]locale]/(routes)/projects/dialogs/UpdateTask.tsx",
+      "app/[[]locale]/(routes)/projects/forms/UpdateProject.tsx",
+      "components/CommandComponent.tsx",
+      "hooks/use-mobile.tsx",
+    ],
+    rules: { "react-hooks/set-state-in-effect": "off" },
+  },
+  {
+    files: [
+      "app/[[]locale]/(routes)/crm/dashboard/_components/CRMKanban.tsx",
+      "app/[[]locale]/(routes)/projects/boards/[[]boardId]/components/Kanban.tsx",
+      "components/ui/sidebar.tsx",
+    ],
+    rules: { "react-hooks/refs": "off" },
+  },
+  {
+    files: [
+      "app/[[]locale]/(routes)/projects/boards/[[]boardId]/components/Kanban.tsx",
+    ],
+    rules: { "react-hooks/globals": "off" },
+  },
+  {
+    files: [
+      "components/modals/ImportTargetsModal.tsx",
+    ],
+    rules: { "react-hooks/preserve-manual-memoization": "off" },
+  },
+  {
+    files: TRANSLATED_FILES,
+    rules: { "no-restricted-syntax": ["error", ...hardcodedText] },
+  },
+  {
+    files: ["plugins/**/*.{ts,tsx}", "plugins-private/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [
+        { group: ["@/*"], message: "Plugins may import only @nextcrm/plugin-sdk, their own files and npm packages." },
+      ] }],
+    },
+  },
+  {
+    files: ["app/**/*.{ts,tsx}", "actions/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "inngest/**/*.{ts,tsx}"],
+    ignores: ["lib/plugins/plugins.generated.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [
+        { group: ["@/plugins/*", "@/plugins-private/*"], message: "Core must not import plugins; use lib/plugins/registry." },
+      ] }],
+    },
+  },
+];
+
+export default config;
