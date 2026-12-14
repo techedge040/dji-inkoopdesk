@@ -7,6 +7,10 @@ async function main() {
   if (!connectionString) {
     throw new Error("DATABASE_URL is required to prepare the CRM schema.");
   }
+  const databaseSchema = process.env.NEXTCRM_DB_SCHEMA || "de_jong_interieur";
+  if (!/^[a-z][a-z0-9_]*$/.test(databaseSchema)) {
+    throw new Error("NEXTCRM_DB_SCHEMA must be a lowercase PostgreSQL schema name.");
+  }
 
   const pool = new Pool({
     connectionString,
@@ -15,8 +19,8 @@ async function main() {
   });
 
   try {
-    await pool.query('CREATE SCHEMA IF NOT EXISTS "de_jong_interieur"');
-    console.log('Neon schema "de_jong_interieur" is ready.');
+    await pool.query(`CREATE SCHEMA IF NOT EXISTS "${databaseSchema}"`);
+    console.log(`Neon schema "${databaseSchema}" is ready.`);
   } finally {
     await pool.end();
   }

@@ -6,10 +6,14 @@ import { Pool } from "pg";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is required to seed the CRM.");
+const databaseSchema = process.env.NEXTCRM_DB_SCHEMA || "de_jong_interieur";
+if (!/^[a-z][a-z0-9_]*$/.test(databaseSchema)) {
+  throw new Error("NEXTCRM_DB_SCHEMA must be a lowercase PostgreSQL schema name.");
+}
 
 const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10_000 });
 const prisma = new PrismaClient({
-  adapter: new PrismaPg(pool, { schema: "de_jong_interieur" }),
+  adapter: new PrismaPg(pool, { schema: databaseSchema }),
 });
 
 try {

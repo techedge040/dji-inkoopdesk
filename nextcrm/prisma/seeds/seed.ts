@@ -20,7 +20,9 @@ import { seedInvoices } from "./invoices";
 
 const connectionString = process.env.DATABASE_URL!;
 const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool, { schema: "de_jong_interieur" });
+const adapter = new PrismaPg(pool, {
+  schema: process.env.NEXTCRM_DB_SCHEMA || "de_jong_interieur",
+});
 
 const prisma = new PrismaClient({ adapter });
 

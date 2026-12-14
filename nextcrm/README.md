@@ -4,7 +4,7 @@ Deze applicatie is gebaseerd op [NextCRM](https://github.com/pdovhomilja/nextcrm
 
 ## Vercel en Neon
 
-Koppel deze map als Vercel Root Directory (`nextcrm`). Gebruik Node.js 24.x, `DATABASE_URL` voor de gepoolde runtimeverbinding en `DATABASE_URL_UNPOOLED` voor migraties. De `vercel-build` maakt idempotent het geïsoleerde schema `de_jong_interieur` aan, voert daar Prisma-migraties uit en seedt standaardreferenties alleen als er nog geen gebruikers zijn. De bestaande tabellen in `public` blijven ongemoeid.
+Koppel deze map als Vercel Root Directory (`nextcrm`). Gebruik Node.js 24.x, `DATABASE_URL` voor de gepoolde runtimeverbinding en `DATABASE_URL_UNPOOLED` voor migraties. De `vercel-build` maakt idempotent het geïsoleerde schema `de_jong_interieur` aan, voert daar Prisma-migraties uit en seedt standaardreferenties alleen als er nog geen gebruikers zijn. De bestaande tabellen in `public` blijven ongemoeid. `NEXTCRM_DB_SCHEMA` kan per Vercel-branch worden ingesteld voor een afgescheiden preview-schema.
 
 Vereiste productievariabelen:
 
