@@ -15,10 +15,10 @@ CRM-applicatie voor De Jong Interieur, gebouwd op de open-source [NextCRM](https
 - Root Directory: `nextcrm`
 - Framework: Next.js
 - Node.js: 24.x
-- Database: Neon PostgreSQL met de `vector`-extensie
-- Vereiste omgevingsvariabelen: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME`, `RESEND_API_KEY`, `EMAIL_FROM`
+- Database: bestaande Neon PostgreSQL, met een geïsoleerd `de_jong_interieur`-schema; bestaande `public`-tabellen blijven ongemoeid
+- Vereiste omgevingsvariabelen: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME`, `RESEND_API_KEY`, `EMAIL_FROM`
 
-Database-schemawijzigingen worden tijdens de productiebuild toegepast. Stel ook een geverifieerd Resend-afzenderadres in voor de aanmeldingscode per e-mail. Zie [`nextcrm/.env.example`](nextcrm/.env.example) en [`nextcrm/README.md`](nextcrm/README.md) voor de overige configuratie.
+Database-schemawijzigingen worden tijdens de productiebuild toegepast via de ongepoolde Neon-verbinding; runtime gebruikt de gepoolde URL. Stel ook een geverifieerd Resend-afzenderadres in voor de aanmeldingscode per e-mail. Zie [`nextcrm/.env.example`](nextcrm/.env.example) en [`nextcrm/README.md`](nextcrm/README.md) voor de overige configuratie.
 
 ## Lokaal draaien
 

@@ -17,7 +17,7 @@ const prismaClientSingleton = () => {
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
   });
-  const adapter = new PrismaPg(pool);
+  const adapter = new PrismaPg(pool, { schema: "de_jong_interieur" });
 
   const client = new PrismaClient({
     adapter,

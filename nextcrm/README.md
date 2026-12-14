@@ -4,11 +4,12 @@ Deze applicatie is gebaseerd op [NextCRM](https://github.com/pdovhomilja/nextcrm
 
 ## Vercel en Neon
 
-Koppel deze map als Vercel Root Directory (`nextcrm`). Gebruik Node.js 24.x en een Neon PostgreSQL connection string met pooling voor runtime. Neon ondersteunt de benodigde `vector`-extensie. Prisma-migraties worden bij de build uitgevoerd.
+Koppel deze map als Vercel Root Directory (`nextcrm`). Gebruik Node.js 24.x, `DATABASE_URL` voor de gepoolde runtimeverbinding en `DATABASE_URL_UNPOOLED` voor migraties. De `vercel-build` maakt idempotent het geïsoleerde schema `de_jong_interieur` aan, voert daar Prisma-migraties uit en seedt standaardreferenties alleen als er nog geen gebruikers zijn. De bestaande tabellen in `public` blijven ongemoeid.
 
 Vereiste productievariabelen:
 
 - `DATABASE_URL`: gepoolde Neon-URL
+- `DATABASE_URL_UNPOOLED`: directe Neon-URL voor migraties
 - `BETTER_AUTH_SECRET`: willekeurige lange geheime waarde
 - `BETTER_AUTH_URL` en `NEXT_PUBLIC_APP_URL`: de publieke applicatie-URL
 - `NEXT_PUBLIC_APP_NAME=De Jong Interieur`
