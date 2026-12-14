@@ -50,5 +50,5 @@ export function demoData(): Data {
       sentAt: i % 3 !== 2 ? date.toISOString() : undefined,
     };
   });
-  return { customers, suppliers, products, purchases, settings: { name: "Studio Inkoop", email: "", address: "" } };
+  return { customers, suppliers, products, purchases, settings: { name: "Studio Inkoop", email: "", address: "" }, archived: [] };
 }

@@ -4,17 +4,17 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Box, CalendarDays, Check, ChevronDown,
-  ChevronRight, ChevronsUpDown, CirclePlus, Download, FileText, LayoutGrid, LogOut,
+  ChevronRight, ChevronsUpDown, CirclePlus, Download, FileText, LayoutGrid, Layers3, LogOut,
   Menu, Package, Plus, Printer, Search, Send, Settings2, ShoppingCart, Trash2, Truck, Users, X,
 } from "lucide-react";
 import { dateLabel, euros, groups, kindName, lineCents, today, totals, type Data, type DocumentKind, type Line, type Party, type Product, type Purchase, type Settings, type User } from "../lib/model";
 
 type Group = keyof typeof groups;
-type View = Group | "overview" | "settings";
+type View = Group | "overview" | "settings" | "archive";
 type Dialog = { kind: "record"; group: Group; id?: string } | { kind: "document"; id: string } | { kind: "send"; id: string } | { kind: "search" };
 type RecordValue = Party | Product;
 const nav = [
-  { title: "WERKRUIMTE", links: [{ key: "overview", name: "Overzicht", icon: LayoutGrid }] },
+  { title: "WERKRUIMTE", links: [{ key: "overview", name: "Overzicht", icon: LayoutGrid }, { key: "archive", name: "Archief", icon: Layers3 }] },
   { title: "BEHEER", links: [{ key: "customers", name: "Klanten", icon: Users }, { key: "suppliers", name: "Leveranciers", icon: Truck }, { key: "products", name: "Producten", icon: Package }] },
   { title: "INKOOP", links: [{ key: "order", name: "Inkooporders", icon: ShoppingCart }, { key: "invoice", name: "Inkoopfacturen", icon: FileText }] },
 ] as const;
@@ -124,7 +124,7 @@ export default function Desk() {
     setUser(account);
   }} />;
   if (!data) return <div className="loading-screen"><Brand /><p>Werkruimte laden…</p></div>;
-  const title = view === "overview" ? "Overzicht" : view === "settings" ? "Instellingen" : groups[view].title;
+  const title = view === "overview" ? "Overzicht" : view === "settings" ? "Instellingen" : view === "archive" ? "Archief" : groups[view].title;
   const activePurchase = dialog && "id" in dialog ? data.purchases.find(item => item.id === dialog.id) : undefined;
 
   return <div className="workspace">
@@ -163,8 +163,9 @@ export default function Desk() {
       </header>
       <main className="content">
         {view === "overview" && <Overview data={data} go={go} create={create} open={open} />}
-        {view !== "overview" && view !== "settings" && <Directory key={view} group={view} data={data} create={create} open={open} edit={(group, id) => setDialog({ kind: "record", group, id })} />}
+        {view !== "overview" && view !== "settings" && view !== "archive" && <Directory key={view} group={view} data={data} create={create} open={open} edit={(group, id) => setDialog({ kind: "record", group, id })} />}
         {view === "settings" && <SettingsPage user={user} settings={data.settings} refresh={refresh} notify={setMessage} />}
+        {view === "archive" && <ArchivePage items={data.archived} refresh={refresh} notify={setMessage} />}
       </main>
       <footer className="app-footer">Inkoopdesk by <strong>TechEdge040</strong></footer>
     </div>
@@ -341,6 +342,8 @@ function Auth({ demo, reset, clearReset, onLogin }: { demo: boolean; reset: stri
 function RecordForm({ group, record, close, done }: { group: Exclude<Group, DocumentKind>; record?: RecordValue; close: () => void; done: (message: string) => Promise<void> }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [contacts, setContacts] = useState<import("../lib/model").Contact[]>(record && "contacts" in record ? record.contacts || [] : []);
+  const [image, setImage] = useState(record && "sku" in record ? record.image || "" : "");
   const selectedProduct = record && "sku" in record ? record : undefined;
   const selectedParty = record && "email" in record ? record : undefined;
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -348,22 +351,33 @@ function RecordForm({ group, record, close, done }: { group: Exclude<Group, Docu
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true); setError("");
     try {
-      const value = group === "products" ? { ...values, price: Number(values.price), tax: Number(values.tax) } : values;
+      const value = group === "products" ? { ...values, image, price: Number(values.price), tax: Number(values.tax) } : { ...values, contacts };
       await api("save", { group, id: record?.id, value });
       await done("Gegevens opgeslagen.");
     } catch (failure) { setError((failure as Error).message); } finally { setBusy(false); }
   }
-  async function remove() {
-    if (!record || !confirm(record.name + " archiveren? Het item blijft bewaard in het logboek.")) return;
+  async function archive() {
+    if (!record || !confirm(record.name + " archiveren? Je kunt dit later herstellen.")) return;
     setBusy(true); setError("");
-    try { await api("delete", { group, id: record.id }); await done("Item verwijderd."); }
+    try { await api("delete", { group, id: record.id }); await done("Item gearchiveerd."); }
     catch (failure) { setError((failure as Error).message); } finally { setBusy(false); }
   }
   return <form className="modal-body stack" onSubmit={save}><div className="form-heading"><h2>{groups[group].single} {record ? "bewerken" : "toevoegen"}</h2><p>{groups[group].description}</p></div>
-    <label>Naam<input name="name" defaultValue={record?.name} required maxLength={100} /></label>
-    {group === "products" ? <><label>Artikelnummer<input name="sku" defaultValue={selectedProduct?.sku} maxLength={80} /></label><div className="form-grid"><label>Inkoopprijs excl. btw (€)<input name="price" type="number" step=".01" min={0} defaultValue={selectedProduct?.price} required /></label><label>Btw (%)<input name="tax" type="number" step=".01" min={0} max={100} defaultValue={selectedProduct?.tax ?? 21} required /></label></div></> : <><label>E-mailadres<input type="email" name="email" defaultValue={selectedParty?.email} /></label><label>Telefoon<input type="tel" name="phone" defaultValue={selectedParty?.phone} maxLength={50} /></label><label>Adres<textarea name="address" defaultValue={selectedParty?.address} maxLength={350} rows={2} /></label></>}
+    <label>{group === "products" ? "Productnaam" : "Bedrijfsnaam"}<input name="name" defaultValue={record?.name} required maxLength={160} /></label>
+    {group === "products" ? <><label>Artikelnummer<input name="sku" defaultValue={selectedProduct?.sku} maxLength={80} /></label><div className="form-grid"><label>Inkoopprijs excl. btw (€)<input name="price" type="number" step=".01" min={0} defaultValue={selectedProduct?.price} required /></label><label>Btw (%)<input name="tax" type="number" step=".01" min={0} max={100} defaultValue={selectedProduct?.tax ?? 21} required /></label></div><label>Productafbeelding<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async event => { const file=event.target.files?.[0]; if (!file) return; if (file.size>1_400_000) { setError("Kies een afbeelding kleiner dan 1,4 MB."); return; } setImage(await new Promise<string>(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.readAsDataURL(file);})); }} /></label>{image && <div className="image-preview"><img src={image} alt="Productvoorbeeld" /><button type="button" className="secondary" onClick={()=>setImage("")}>Afbeelding verwijderen</button></div>}</> : <>
+      <label>Handelsnaam<input name="tradeName" defaultValue={selectedParty?.tradeName} /></label>
+      <div className="form-grid"><label>Algemeen e-mailadres<input type="email" name="email" defaultValue={selectedParty?.email} /></label><label>Telefoonnummer<input type="tel" name="phone" defaultValue={selectedParty?.phone} /></label></div>
+      <div className="form-grid"><label>KvK-nummer<input name="kvk" defaultValue={selectedParty?.kvk} /></label><label>Btw-nummer<input name="vatNumber" defaultValue={selectedParty?.vatNumber} /></label></div>
+      <label>IBAN<input name="iban" defaultValue={selectedParty?.iban} autoCapitalize="characters" /></label>
+      <label>Factuuradres<textarea name="address" defaultValue={selectedParty?.address} rows={2} /></label>
+      <div className="form-grid"><label>Postcode<input name="postalCode" defaultValue={selectedParty?.postalCode} /></label><label>Plaats<input name="city" defaultValue={selectedParty?.city} /></label></div>
+      <div className="form-grid"><label>Land<input name="country" defaultValue={selectedParty?.country || "Nederland"} /></label><label>Bezoekadres<input name="visitAddress" defaultValue={selectedParty?.visitAddress} /></label></div>
+      <div className="form-heading"><h3>Contactpersonen</h3><p>Beheer contactpersonen van dit bedrijf.</p></div>
+      {contacts.map((contact,index)=><div className="form-grid contact-row" key={contact.id}><label>Voornaam<input value={contact.firstName} onChange={e=>setContacts(cs=>cs.map((c,i)=>i===index?{...c,firstName:e.target.value}:c))}/></label><label>Achternaam<input value={contact.lastName} onChange={e=>setContacts(cs=>cs.map((c,i)=>i===index?{...c,lastName:e.target.value}:c))}/></label><label>Persoonlijk e-mailadres<input type="email" value={contact.email} onChange={e=>setContacts(cs=>cs.map((c,i)=>i===index?{...c,email:e.target.value}:c))}/></label><label>Telefoonnummer<input value={contact.phone} onChange={e=>setContacts(cs=>cs.map((c,i)=>i===index?{...c,phone:e.target.value}:c))}/></label><button type="button" className="danger ghost" onClick={()=>setContacts(cs=>cs.filter((_,i)=>i!==index))}>Contactpersoon verwijderen</button></div>)}
+      <button type="button" className="text-button" onClick={()=>setContacts(cs=>[...cs,{id:crypto.randomUUID(),firstName:"",lastName:"",email:"",phone:""}])}>+ Contactpersoon toevoegen</button>
+    </>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="form-actions">{record && <button className="danger ghost" type="button" onClick={remove} disabled={busy}><Trash2 size={16} /> Archiveren</button>}<span className="spacer" /><button className="secondary" type="button" onClick={close}>Annuleren</button><button className="primary" disabled={busy}>Opslaan</button></div>
+    <div className="form-actions">{record && <button className="danger ghost" type="button" onClick={archive} disabled={busy}><Trash2 size={16} /> Archiveren</button>}<span className="spacer" /><button className="secondary" type="button" onClick={close}>Annuleren</button><button className="primary" disabled={busy}>Opslaan</button></div>
   </form>;
 }
 
@@ -447,6 +461,8 @@ function SendForm({ purchase, demo, back, done }: { purchase: Purchase; demo: bo
   return <form className="modal-body stack" onSubmit={send}><div className="form-heading"><h2>Document verzenden</h2><p>{demo ? "In deze demo wordt het versturen gesimuleerd." : purchase.number + " wordt als PDF-bijlage verzonden."}</p></div><label>E-mailadres ontvanger<input name="to" type="email" defaultValue={purchase.supplier.email} required /></label>{error && <p className="form-error" role="alert">{error}</p>}<div className="form-actions"><button type="button" className="secondary" onClick={back}><ArrowLeft size={16} /> Terug</button><button className="primary" disabled={busy}><Send size={16} /> {busy ? "Verzenden…" : "Verzenden"}</button></div></form>;
 }
 
+function ArchivePage({items,refresh,notify}:{items:Data["archived"];refresh:()=>Promise<void>;notify:(message:string)=>void}) { return <><div className="page-heading"><div><h1>Archief</h1><p>Herstel hier gearchiveerde klanten, leveranciers, producten en documenten.</p></div></div><section className="card directory-card"><div className="table-scroll"><table><thead><tr><th>Onderdeel</th><th>Naam</th><th>Gearchiveerd op</th><th /></tr></thead><tbody>{items.map(({group,record}:any)=><tr key={record.id}><td>{groups[group as Group]?.single || group}</td><td>{record.name || record.number}</td><td>{record.archivedAt ? dateLabel(record.archivedAt.slice(0,10)) : "—"}</td><td><button className="secondary" onClick={async()=>{await api("restore",{group,id:record.id});await refresh();notify("Item hersteld.");}}>Herstellen</button></td></tr>)}</tbody></table></div>{!items.length&&<div className="empty">Het archief is leeg.</div>}</section></> }
+
 function SettingsPage({ user, settings, refresh, notify }: { user: User; settings: Settings; refresh: () => Promise<void>; notify: (message: string) => void }) {
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState("");
@@ -459,6 +475,7 @@ function SettingsPage({ user, settings, refresh, notify }: { user: User; setting
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = Object.fromEntries(new FormData(event.currentTarget));
+    try { value.socials = JSON.parse(String(value.socials || "[]")); } catch { setError("Sociale kanalen moeten geldige JSON zijn."); return; }
     setBusy(true); setError("");
     try { await api("save", { group: "settings", value }); await refresh(); notify("Bedrijfsgegevens opgeslagen."); }
     catch (failure) { setError((failure as Error).message); } finally { setBusy(false); }
@@ -477,7 +494,7 @@ function SettingsPage({ user, settings, refresh, notify }: { user: User; setting
   return <>
     <div className="page-heading"><div><h1>Instellingen</h1><p>Beheer je werkruimte en gebruikers.</p></div></div>
     {user.role === "admin" ? <div className="settings-grid">
-      <form className="card settings-card stack" onSubmit={save}><div className="form-heading"><h2>Bedrijfsgegevens</h2><p>Deze gegevens staan op je inkoopdocumenten.</p></div><label>Bedrijfsnaam<input name="name" defaultValue={settings.name} maxLength={120} required /></label><label>E-mailadres<input name="email" type="email" defaultValue={settings.email} /></label><label>Adres<textarea name="address" defaultValue={settings.address} rows={3} maxLength={350} /></label>{error && <p className="form-error" role="alert">{error}</p>}<div><button className="primary" disabled={busy}>Opslaan</button></div></form>
+      <form className="card settings-card stack" onSubmit={save}><div className="form-heading"><h2>Bedrijfsgegevens</h2><p>Deze gegevens staan op je inkoopdocumenten.</p></div><label>Bedrijfsnaam<input name="name" defaultValue={settings.name} maxLength={120} required /></label><label>E-mailadres<input name="email" type="email" defaultValue={settings.email} /></label><label>Adres<textarea name="address" defaultValue={settings.address} rows={3} maxLength={350} /></label><label>Bedrijfslogo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async event=>{const f=event.target.files?.[0];if(!f)return;if(f.size>1_400_000){setError("Logo moet kleiner zijn dan 1,4 MB.");return;}const r=new FileReader();r.onload=()=>{const form=event.currentTarget?.form;};r.readAsDataURL(f);}} /></label><label>Orderbevestiging onderwerp<input name="orderSubject" defaultValue={settings.orderSubject || "Orderbevestiging {number}"}/></label><label>Orderbevestiging e-mailtekst<textarea name="orderTemplate" defaultValue={settings.orderTemplate || "Beste {contact},\n\nHierbij ontvang je orderbevestiging {number}.\n\nMet vriendelijke groet,\n{company}"} rows={5}/></label><label>Wachtwoordherstel e-mailonderwerp<input name="resetSubject" defaultValue={settings.resetSubject || "Wachtwoordherstel Inkoopdesk"}/></label><label>Wachtwoordherstel e-mailtekst<textarea name="resetTemplate" defaultValue={settings.resetTemplate || "Hallo {name},\n\nStel binnen één uur je wachtwoord in via deze link:\n{link}\n\nGroet,\n{company}"} rows={5}/></label><label>Sociale kanalen (JSON met label en URL)<textarea name="socials" defaultValue={JSON.stringify(settings.socials || [])} rows={3}/></label>{error && <p className="form-error" role="alert">{error}</p>}<div><button className="primary" disabled={busy}>Opslaan</button></div></form>
       <div className="card settings-card"><form className="stack" onSubmit={invite}><div className="form-heading"><h2>Gebruikers</h2><p>Nodig een medewerker uit voor deze werkruimte.</p></div><label>Naam<input name="name" maxLength={120} required /></label><label>E-mailadres<input type="email" name="email" required /></label>{inviteError && <p className="form-error" role="alert">{inviteError}</p>}{link && <a className="text-button" target="_blank" rel="noreferrer" href={link}>Open de demo-uitnodiging</a>}<div><button className="primary" disabled={inviting}><Send size={16} /> Uitnodigen</button></div></form><ul className="user-list">{users.map(account => <li key={account.id}><span className="avatar">{initial(account.name)}</span><div><strong>{account.name}</strong><small>{account.email}</small></div><span className="user-role">{account.role === "admin" ? "Beheerder" : "Medewerker"}</span></li>)}</ul></div>
     </div> : <section className="card settings-card"><div className="form-heading"><h2>Je account</h2><p>{user.name} · {user.email}</p></div></section>}
   </>;

@@ -1,6 +1,6 @@
 export type Contact = { id: string; firstName: string; lastName: string; email: string; phone: string };
-export type Party = { id: string; name: string; email: string; phone: string; address: string; contacts?: Contact[]; archivedAt?: string };
-export type Product = { id: string; name: string; sku: string; price: number; tax: number; archivedAt?: string };
+export type Party = { id: string; name: string; tradeName?: string; email: string; emails?: string[]; phone: string; address: string; postalCode?: string; city?: string; country?: string; visitAddress?: string; kvk?: string; vatNumber?: string; iban?: string; contacts?: Contact[]; archivedAt?: string };
+export type Product = { id: string; name: string; sku: string; price: number; tax: number; image?: string; archivedAt?: string };
 export type Line = { productId: string; name: string; price: number; tax: number; qty: number };
 export type DocumentKind = "order" | "invoice";
 export type Purchase = {
@@ -10,7 +10,7 @@ export type Purchase = {
 export type Settings = { name: string; email: string; address: string; logo?: string; socials?: { label: string; url: string }[]; orderSubject?: string; orderTemplate?: string; resetSubject?: string; resetTemplate?: string };
 export type User = { id: string; name: string; email: string; role: "admin" | "member" };
 export type Data = {
-  customers: Party[]; suppliers: Party[]; products: Product[]; purchases: Purchase[]; settings: Settings;
+  customers: Party[]; suppliers: Party[]; products: Product[]; purchases: Purchase[]; settings: Settings; archived: { group: string; record: Party | Product | Purchase }[];
 };
 
 export const kindName = { order: "Inkooporder", invoice: "Inkoopfactuur" };

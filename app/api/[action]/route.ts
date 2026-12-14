@@ -12,8 +12,8 @@ const password = z.string().min(12).max(128);
 const idSchema = text(100).min(1);
 const recordGroup = z.enum(["customers", "suppliers", "products", "purchases", "settings"]);
 const contact = z.object({ id: idSchema.optional(), firstName: text(80).min(1), lastName: text(80).min(1), email: z.union([email, z.literal("")]), phone: text(50) });
-const party = z.object({ name: text(120).min(1), email: z.union([email, z.literal("")]).optional().default(""), phone: text(50).optional().default(""), address: text(350).optional().default(""), contacts: z.array(contact).max(100).optional().default([]) });
-const product = z.object({ name: text(100).min(1), sku: text(80), price: z.number().min(0).max(1_000_000), tax: z.number().min(0).max(100) });
+const party = z.object({ name: text(160).min(1), tradeName: text(160).optional().default(""), email: z.union([email, z.literal("")]).optional().default(""), emails: z.array(z.union([email,z.literal("")])).max(10).optional().default([]), phone: text(50).optional().default(""), address: text(350).optional().default(""), postalCode: text(20).optional().default(""), city: text(100).optional().default(""), country: text(100).optional().default("Nederland"), visitAddress: text(350).optional().default(""), kvk: text(30).optional().default(""), vatNumber: text(30).optional().default(""), iban: text(34).optional().default(""), contacts: z.array(contact).max(100).optional().default([]) });
+const product = z.object({ name: text(100).min(1), sku: text(80), image: z.string().max(2_000_000).optional().default(""), price: z.number().min(0).max(1_000_000), tax: z.number().min(0).max(100) });
 const doc = z.object({
   kind: z.enum(["order", "invoice"]), supplierId: idSchema, date: z.iso.date(), note: text(2000),
   lines: z.array(z.object({ productId: idSchema, qty: z.number().min(.001).max(100_000), price: z.number().min(0).max(1_000_000), tax: z.number().min(0).max(100) })).min(1).max(100),
@@ -148,6 +148,13 @@ export async function POST(req: NextRequest, context: Context) {
     const user = await userBySession(session);
     if (!user) return fail("Log in om verder te gaan.", 401);
 
+    if (action === "restore") {
+      const { group, id } = z.object({ group: recordGroup.exclude(["settings"]), id: idSchema }).parse(body);
+      const [restored] = await sql("UPDATE crm_records SET body=body-'archivedAt' WHERE category=$1 AND id=$2 AND body ? 'archivedAt' RETURNING id", [group, id]);
+      if (!restored) return fail("Gearchiveerd item niet gevonden.", 404);
+      await audit(user, "hersteld", group, id);
+      return json({ ok: true });
+    }
     if (action === "profile") {
       const input = z.object({ name: text(120).min(1), email }).parse(body);
       const [updated] = await sql<User>("UPDATE crm_users SET name=$1,email=$2 WHERE id=$3 RETURNING " + publicUser, [input.name, input.email, user.id]);
@@ -212,7 +219,7 @@ export async function POST(req: NextRequest, context: Context) {
 
     if (action === "delete") {
       const { group, id } = z.object({ group: recordGroup.exclude(["settings"]), id: idSchema }).parse(body);
-      const [archived] = await sql("UPDATE crm_records SET body=jsonb_set(body,'{archivedAt}',to_jsonb(now()::text)) WHERE category=$1 AND id=$2 AND NOT (body ? 'archivedAt') RETURNING id", [group, id]);
+      const [archived] = await sql("UPDATE crm_records SET body=jsonb_set(body,'{archivedAt}',to_jsonb(now()::text)) WHERE category=$1 AND id=$2 AND NOT (body ? 'archivedAt') AND (category<>'purchases' OR NOT (body ?| array['sending'])) RETURNING id", [group, id]);
       if (!archived) return fail("Item niet gevonden of al gearchiveerd.", 404);
       await audit(user, "gearchiveerd", group, id);
       return json({ ok: true });
